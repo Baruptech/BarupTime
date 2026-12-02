@@ -1,0 +1,29 @@
+BARUPTIME - PWA INSTALL PROMPT
+
+Files in this package:
+1. src/components/pwa/InstallPrompt.tsx (new)
+2. src/app/layout.tsx (updated)
+
+Apply in your project:
+1. Extract this ZIP into the root of your BarupTime project folder.
+2. Allow it to merge with the existing src folder and replace layout.tsx when prompted.
+3. Do not replace public/sw.js, src/app/manifest.ts, or your app component.
+4. Run these commands in PowerShell:
+
+   npm run build
+
+5. If the build succeeds, commit and push:
+
+   git add src/components/pwa/InstallPrompt.tsx src/app/layout.tsx
+   git commit -m "Add BarupTime PWA install prompt"
+   git push origin main
+
+Testing:
+- Android: open the deployed site in Chrome. When Chrome makes the app installable,
+  the Install BarupTime button will open its native install dialog.
+- iPhone/iPad: open the site in Safari, tap How to install, and follow the steps.
+- After installation, the prompt is hidden when the app is launched in standalone mode.
+
+Note:
+Browsers control when beforeinstallprompt is available. The website cannot force
+the native installation dialog to appear automatically on page load.
