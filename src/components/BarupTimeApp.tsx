@@ -2,8 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CalendarDays, ChevronLeft, ChevronRight, Clock3, Moon, Plus,
-  Settings, Sun, Trash2, X, Pencil, Check, Volume2, VolumeX
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Moon,
+  Plus,
+  Settings,
+  Sun,
+  Trash2,
+  X,
+  Pencil,
+  Check,
+  Volume2,
+  VolumeX,
+  List,
 } from "lucide-react";
 
 type BarupEvent = {
@@ -12,7 +25,7 @@ type BarupEvent = {
   dateTime: string;
 };
 
-type Tab = "clock" | "calendar" | "settings";
+type Tab = "clock" | "calendar" | "events" | "settings";
 type Theme = "dark" | "light";
 
 const EVENTS_KEY = "baruptime-events";
@@ -64,14 +77,12 @@ function readEvents(): BarupEvent[] {
   }
 }
 
-/** Soft synthesized chime (no external audio file needed) */
-/** Soft synthesized chime (no external audio file needed) */
 function playChimeTone(audioCtx: AudioContext, when = 0) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
 
   osc.type = "sine";
-  osc.frequency.setValueAtTime(880, when); // A5
+  osc.frequency.setValueAtTime(880, when);
   osc.frequency.exponentialRampToValueAtTime(660, when + 0.35);
 
   gain.gain.setValueAtTime(0, when);
@@ -85,13 +96,12 @@ function playChimeTone(audioCtx: AudioContext, when = 0) {
   osc.stop(when + 0.6);
 }
 
-/** Play N sequential chimes */
 async function playHourlyChimes(count: number) {
   try {
-    // Proper typing instead of `any`
     const AudioContextClass =
       window.AudioContext ||
-      (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
 
     if (!AudioContextClass) return;
 
@@ -105,7 +115,6 @@ async function playHourlyChimes(count: number) {
       playChimeTone(audioCtx, now + i * 0.72);
     }
 
-    // Close context after the sequence finishes
     setTimeout(() => {
       audioCtx.close().catch(() => {});
     }, count * 720 + 800);
@@ -130,7 +139,6 @@ export function BarupTimeApp() {
   const [eventTitle, setEventTitle] = useState("");
   const [eventDateTime, setEventDateTime] = useState("");
 
-  // Prevent playing the same hour more than once
   const lastChimedHourRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -166,7 +174,7 @@ export function BarupTimeApp() {
     localStorage.setItem(CHIME_KEY, String(hourlyChimeEnabled));
   }, [hourlyChimeEnabled]);
 
-  // ─── Hourly chime logic ───────────────────────────────────────────────
+  // Hourly chime
   useEffect(() => {
     if (!hourlyChimeEnabled || now === null) return;
 
@@ -174,14 +182,12 @@ export function BarupTimeApp() {
     const minutes = date.getMinutes();
     const seconds = date.getSeconds();
 
-    // Only trigger in the first 2 seconds of a new hour
     if (minutes !== 0 || seconds > 1) return;
 
-    const hour24 = date.getHours(); // 0–23
-    const hour12 = hour24 % 12 || 12; // 1–12
+    const hour24 = date.getHours();
+    const hour12 = hour24 % 12 || 12;
     const hourKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${hour24}`;
 
-    // Already chimed this hour?
     if (lastChimedHourRef.current === hourKey) return;
     lastChimedHourRef.current = hourKey;
 
@@ -191,7 +197,8 @@ export function BarupTimeApp() {
   const sortedEvents = useMemo(
     () =>
       [...events].sort(
-        (a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime()
+        (a, b) =>
+          new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime()
       ),
     [events]
   );
@@ -201,6 +208,16 @@ export function BarupTimeApp() {
       sortedEvents.filter(
         (event) => new Date(event.dateTime).getTime() > (now ?? Date.now())
       ),
+    [sortedEvents, now]
+  );
+
+  const pastEvents = useMemo(
+    () =>
+      sortedEvents
+        .filter(
+          (event) => new Date(event.dateTime).getTime() <= (now ?? Date.now())
+        )
+        .reverse(),
     [sortedEvents, now]
   );
 
@@ -338,6 +355,7 @@ export function BarupTimeApp() {
 
   return (
     <main className="app-shell mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-7 pb-32 sm:px-8 sm:py-9 sm:pb-32">
+      {/* Header */}
       <header
         className="sticky top-0 z-30 -mx-5 mb-5 flex items-center justify-between border-b px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8"
         style={{
@@ -383,167 +401,114 @@ export function BarupTimeApp() {
         </div>
       </header>
 
+      {/* ===================== CLOCK TAB ===================== */}
       {tab === "clock" && (
-        <>
-          <section className="flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-24">
-            <p className="muted mb-10 text-[10px] tracking-[0.38em]">
-              {activeCountdown
-                ? "COUNTING DOWN TO YOUR MOMENT"
-                : "YOUR LOCAL TIME"}
-            </p>
-            {countdown ? (
-              <>
-                <h1 className="mb-5 max-w-full truncate text-lg font-medium sm:text-xl">
-                  {activeCountdown?.title}
-                </h1>
-                <div className="grid w-full max-w-3xl grid-cols-4 items-start gap-1 sm:gap-4">
-                  {(
-                    [
-                      ["days", "DAYS"],
-                      ["hours", "HOURS"],
-                      ["minutes", "MINUTES"],
-                      ["seconds", "SECONDS"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <div key={key} className="min-w-0">
-                      <div
-                        className="clock-value"
-                        style={{ fontSize: "clamp(2.4rem, 10vw, 6.4rem)" }}
-                      >
-                        <AnimatedNumber value={countdown[key]} />
-                      </div>
-                      <div className="muted mt-4 text-[9px] tracking-[0.16em] sm:text-[10px]">
-                        {label}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="muted mt-9 text-xs">
-                  {formatEventDate(activeCountdown!.dateTime)}
-                </p>
-                <p className="muted mt-3 text-[10px]">
-                  {eligibleEvents.length > 1
-                    ? `${eligibleEvents.length} events within 10 days`
-                    : "Your next upcoming event"}
-                </p>
-              </>
-            ) : (
-              <>
-                <div
-                  className="flex items-center justify-center gap-1 whitespace-nowrap sm:gap-3"
-                  aria-label="Current local time"
-                >
-                  <div
-                    className="clock-value"
-                    style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
-                  >
-                    <AnimatedNumber value={liveTime?.hours ?? "--"} />
-                  </div>
-                  <span
-                    className="clock-separator"
-                    style={{ fontSize: "clamp(2.5rem, 10vw, 6rem)" }}
-                  >
-                    :
-                  </span>
-                  <div
-                    className="clock-value"
-                    style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
-                  >
-                    <AnimatedNumber value={liveTime?.minutes ?? "--"} />
-                  </div>
-                  <span
-                    className="clock-separator"
-                    style={{ fontSize: "clamp(2.5rem, 10vw, 6rem)" }}
-                  >
-                    :
-                  </span>
-                  <div
-                    className="clock-value"
-                    style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
-                  >
-                    <AnimatedNumber value={liveTime?.seconds ?? "--"} />
-                  </div>
-                </div>
-                <p className="muted mt-5 text-[9px] tracking-[0.18em]">
-                  HOURS : MINUTES : SECONDS
-                </p>
-                <p className="muted mt-8 text-xs">
-                  {liveTime?.date ?? "Loading local time…"}
-                </p>
-                <p className="mt-3 text-[10px] tracking-[0.22em] text-[var(--accent)]">
-                  LIVE LOCAL TIME
-                </p>
-                {upcomingEvents.length > 0 && (
-                  <p className="muted mt-5 max-w-sm text-xs">
-                    {displayCountdowns
-                      ? "Your next event will appear here automatically when it is within 10 days."
-                      : "Countdown display is currently turned off in Settings."}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setTab("calendar")}
-                  className="action-button mt-8 inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold"
-                >
-                  <Plus size={15} /> Add an event
-                </button>
-              </>
-            )}
-          </section>
+        <section className="flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-24">
+          <p className="muted mb-10 text-[10px] tracking-[0.38em]">
+            {activeCountdown
+              ? "COUNTING DOWN TO YOUR MOMENT"
+              : "YOUR LOCAL TIME"}
+          </p>
 
-          <section className="border-t line pt-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-medium">Your upcoming events</h2>
-              <button
-                type="button"
-                onClick={() => setTab("calendar")}
-                className="muted text-[10px] hover:text-[var(--accent)]"
-              >
-                Open calendar
-              </button>
-            </div>
-            <div className="panel rounded-2xl p-4 sm:p-5">
-              {upcomingEvents.length === 0 ? (
-                <div className="flex items-center gap-3">
-                  <CalendarDays className="muted" size={17} />
-                  <p className="muted text-xs">
-                    Your saved events will appear here.
-                  </p>
-                </div>
-              ) : (
-                upcomingEvents.slice(0, 3).map((event) => (
-                  <div
-                    key={event.id}
-                    className="flex items-center gap-3 border-b line py-3 last:border-0 last:pb-0 first:pt-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium">
-                        {event.title}
-                      </p>
-                      <p className="muted mt-1 text-[11px]">
-                        {formatEventDate(event.dateTime)}
-                      </p>
+          {countdown ? (
+            <>
+              <h1 className="mb-5 max-w-full truncate text-lg font-medium sm:text-xl">
+                {activeCountdown?.title}
+              </h1>
+              <div className="grid w-full max-w-3xl grid-cols-4 items-start gap-1 sm:gap-4">
+                {(
+                  [
+                    ["days", "DAYS"],
+                    ["hours", "HOURS"],
+                    ["minutes", "MINUTES"],
+                    ["seconds", "SECONDS"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key} className="min-w-0">
+                    <div
+                      className="clock-value"
+                      style={{ fontSize: "clamp(2.4rem, 10vw, 6.4rem)" }}
+                    >
+                      <AnimatedNumber value={countdown[key]} />
                     </div>
-                    {eligibleEvents.some((item) => item.id === event.id) && (
-                      <span className="rounded-full bg-[var(--accent)]/10 px-2 py-1 text-[9px] text-[var(--accent)]">
-                        Within 10 days
-                      </span>
-                    )}
+                    <div className="muted mt-4 text-[9px] tracking-[0.16em] sm:text-[10px]">
+                      {label}
+                    </div>
                   </div>
-                ))
+                ))}
+              </div>
+              <p className="muted mt-9 text-xs">
+                {formatEventDate(activeCountdown!.dateTime)}
+              </p>
+            </>
+          ) : (
+            <>
+              <div
+                className="flex items-center justify-center gap-1 whitespace-nowrap sm:gap-3"
+                aria-label="Current local time"
+              >
+                <div
+                  className="clock-value"
+                  style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
+                >
+                  <AnimatedNumber value={liveTime?.hours ?? "--"} />
+                </div>
+                <span
+                  className="clock-separator"
+                  style={{ fontSize: "clamp(2.5rem, 10vw, 6rem)" }}
+                >
+                  :
+                </span>
+                <div
+                  className="clock-value"
+                  style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
+                >
+                  <AnimatedNumber value={liveTime?.minutes ?? "--"} />
+                </div>
+                <span
+                  className="clock-separator"
+                  style={{ fontSize: "clamp(2.5rem, 10vw, 6rem)" }}
+                >
+                  :
+                </span>
+                <div
+                  className="clock-value"
+                  style={{ fontSize: "clamp(3.1rem, 13vw, 7.5rem)" }}
+                >
+                  <AnimatedNumber value={liveTime?.seconds ?? "--"} />
+                </div>
+              </div>
+              <p className="muted mt-5 text-[9px] tracking-[0.18em]">
+                HOURS : MINUTES : SECONDS
+              </p>
+              <p className="muted mt-8 text-xs">
+                {liveTime?.date ?? "Loading local time…"}
+              </p>
+              <p className="mt-3 text-[10px] tracking-[0.22em] text-[var(--accent)]">
+                LIVE LOCAL TIME
+              </p>
+
+              {upcomingEvents.length > 0 && (
+                <p className="muted mt-5 max-w-sm text-xs">
+                  {displayCountdowns
+                    ? "Your next event will appear here automatically when it is within 10 days."
+                    : "Countdown display is currently turned off in Settings."}
+                </p>
               )}
+
               <button
                 type="button"
-                onClick={() => setTab("calendar")}
-                className="action-button mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold"
+                onClick={() => setTab("events")}
+                className="action-button mt-8 inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold"
               >
-                <Plus size={15} /> Manage events
+                <Plus size={15} /> View / Add events
               </button>
-            </div>
-          </section>
-        </>
+            </>
+          )}
+        </section>
       )}
 
+      {/* ===================== CALENDAR TAB ===================== */}
       {tab === "calendar" && (
         <section className="flex-1 py-8">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -561,27 +526,6 @@ export function BarupTimeApp() {
               <Plus size={15} /> Add event
             </button>
           </div>
-
-          {!displayCountdowns && (
-            <div className="panel mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold">
-                  Show event countdowns on your clock?
-                </p>
-                <p className="muted mt-1 text-[11px]">
-                  Enable this to automatically display events during their final
-                  10 days.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTab("settings")}
-                className="action-button rounded-xl px-3 py-2.5 text-[11px] font-semibold"
-              >
-                Enable in settings
-              </button>
-            </div>
-          )}
 
           <div className="panel rounded-2xl p-4 sm:p-6">
             <div className="mb-5 flex items-center justify-between">
@@ -616,6 +560,7 @@ export function BarupTimeApp() {
                 <ChevronRight size={18} />
               </button>
             </div>
+
             <div className="grid grid-cols-7 gap-1 text-center">
               {["M", "T", "W", "T", "F", "S", "S"].map((day, i) => (
                 <div key={`${day}-${i}`} className="muted pb-2 text-[10px]">
@@ -629,8 +574,7 @@ export function BarupTimeApp() {
                 );
                 const selected = key === selectedDate;
                 const inMonth = date.getMonth() === month.getMonth();
-                const today =
-                  key === dateKey(new Date(now ?? Date.now()));
+                const today = key === dateKey(new Date(now ?? Date.now()));
                 return (
                   <button
                     type="button"
@@ -652,6 +596,7 @@ export function BarupTimeApp() {
             </div>
           </div>
 
+          {/* Selected day events */}
           <div className="mt-6">
             <div className="mb-3 flex items-center justify-between">
               <div>
@@ -675,14 +620,12 @@ export function BarupTimeApp() {
                 <Plus size={13} className="mr-1 inline" /> Add
               </button>
             </div>
+
             {selectedEvents.length === 0 ? (
               <div className="panel rounded-2xl p-5 text-center">
                 <CalendarDays className="muted mx-auto mb-3" size={22} />
                 <p className="text-xs font-medium">
                   Nothing planned for this day
-                </p>
-                <p className="muted mt-1 text-[11px]">
-                  Add an event to remember this moment.
                 </p>
               </div>
             ) : (
@@ -698,15 +641,12 @@ export function BarupTimeApp() {
                         {event.title}
                       </h3>
                       <p className="muted mt-1 text-[11px]">
-                        {formatEventDate(event.dateTime, {
-                          weekday: "short",
-                        })}
+                        {formatEventDate(event.dateTime, { weekday: "short" })}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => openEditEvent(event)}
-                      aria-label="Edit event"
                       className="ghost-button rounded-lg p-2"
                     >
                       <Pencil size={14} />
@@ -714,7 +654,6 @@ export function BarupTimeApp() {
                     <button
                       type="button"
                       onClick={() => deleteEvent(event.id)}
-                      aria-label="Delete event"
                       className="ghost-button rounded-lg p-2"
                     >
                       <Trash2 size={14} />
@@ -724,53 +663,124 @@ export function BarupTimeApp() {
               </div>
             )}
           </div>
+        </section>
+      )}
 
-          <div className="mt-7">
-            <h2 className="mb-3 text-sm font-semibold">All upcoming events</h2>
+      {/* ===================== EVENTS TAB (NEW) ===================== */}
+      {tab === "events" && (
+        <section className="flex-1 py-8">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="muted text-[10px] tracking-[0.3em]">
+                YOUR MOMENTS
+              </p>
+              <h1 className="mt-2 text-2xl font-medium">Events</h1>
+            </div>
+            <button
+              type="button"
+              onClick={openNewEvent}
+              className="action-button inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold"
+            >
+              <Plus size={15} /> Add event
+            </button>
+          </div>
+
+          {/* Upcoming */}
+          <div className="mb-8">
+            <h2 className="mb-3 text-sm font-semibold">
+              Upcoming ({upcomingEvents.length})
+            </h2>
+
             {upcomingEvents.length === 0 ? (
-              <p className="muted text-xs">No upcoming events yet.</p>
+              <div className="panel rounded-2xl p-6 text-center">
+                <List className="muted mx-auto mb-3" size={24} />
+                <p className="text-xs font-medium">No upcoming events</p>
+                <p className="muted mt-1 text-[11px]">
+                  Create your first event to start counting down.
+                </p>
+              </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {upcomingEvents.map((event) => (
-                  <button
-                    type="button"
+                  <article
                     key={event.id}
-                    onClick={() => {
-                      const d = new Date(event.dateTime);
-                      setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-                      setSelectedDate(dateKey(d));
-                    }}
-                    className="panel flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left"
+                    className="panel flex items-center gap-3 rounded-2xl p-4"
                   >
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-medium">
+                    <div className="h-10 w-1 shrink-0 rounded-full bg-[var(--accent)]" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold">
                         {event.title}
-                      </span>
-                      <span className="muted mt-1 block text-[10px]">
+                      </h3>
+                      <p className="muted mt-1 text-[11px]">
                         {formatEventDate(event.dateTime)}
-                      </span>
-                    </span>
-                    <ChevronRight className="muted shrink-0" size={16} />
-                  </button>
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openEditEvent(event)}
+                      className="ghost-button rounded-lg p-2"
+                    >
+                      <Pencil size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteEvent(event.id)}
+                      className="ghost-button rounded-lg p-2"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </article>
                 ))}
               </div>
             )}
           </div>
+
+          {/* Past events */}
+          {pastEvents.length > 0 && (
+            <div>
+              <h2 className="mb-3 text-sm font-semibold text-[var(--muted)]">
+                Past ({pastEvents.length})
+              </h2>
+              <div className="space-y-2 opacity-60">
+                {pastEvents.slice(0, 10).map((event) => (
+                  <article
+                    key={event.id}
+                    className="panel flex items-center gap-3 rounded-xl p-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-xs font-medium">
+                        {event.title}
+                      </h3>
+                      <p className="muted mt-0.5 text-[10px]">
+                        {formatEventDate(event.dateTime)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deleteEvent(event.id)}
+                      className="ghost-button rounded-lg p-1.5"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
 
+      {/* ===================== SETTINGS TAB ===================== */}
       {tab === "settings" && (
         <section className="flex-1 py-8">
           <p className="muted text-[10px] tracking-[0.3em]">MAKE IT YOURS</p>
           <h1 className="mt-2 text-2xl font-medium">Settings</h1>
 
-          {/* Countdown display */}
           <div className="panel mt-6 rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Countdown display</h2>
             <p className="muted mt-2 text-xs leading-5">
-              When enabled, the next event automatically appears on your home
-              screen once it is within 10 days. Events further away stay in your
-              calendar.
+              When enabled, the next event automatically appears on your clock
+              once it is within 10 days.
             </p>
             <label className="mt-5 flex cursor-pointer items-center justify-between gap-4">
               <span className="text-xs font-medium">
@@ -785,7 +795,6 @@ export function BarupTimeApp() {
             </label>
           </div>
 
-          {/* Hourly chime */}
           <div className="panel mt-4 rounded-2xl p-5">
             <div className="flex items-center gap-2">
               {hourlyChimeEnabled ? (
@@ -796,8 +805,8 @@ export function BarupTimeApp() {
               <h2 className="text-sm font-semibold">Hourly chime</h2>
             </div>
             <p className="muted mt-2 text-xs leading-5">
-              Play a soft chime at the top of every hour. The number of chimes
-              matches the hour (1–12). For example, 3 o’clock plays three times.
+              Play a soft chime at the top of every hour. Number of chimes =
+              current hour (1–12).
             </p>
             <label className="mt-5 flex cursor-pointer items-center justify-between gap-4">
               <span className="text-xs font-medium">Enable hourly chime</span>
@@ -810,12 +819,8 @@ export function BarupTimeApp() {
             </label>
           </div>
 
-          {/* Appearance */}
           <div className="panel mt-4 rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Appearance</h2>
-            <p className="muted mt-2 text-xs">
-              Choose how BarupTime looks on this device.
-            </p>
             <div className="mt-4 flex gap-3">
               <button
                 type="button"
@@ -838,21 +843,19 @@ export function BarupTimeApp() {
             </div>
           </div>
 
-          {/* Data */}
           <div className="panel mt-4 rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Your data</h2>
             <p className="muted mt-2 text-xs leading-5">
-              Your events and preferences are stored in this browser on this
-              device. BarupTime does not use a database or require an account.
+              Events and preferences are stored only on this device.
             </p>
             <p className="muted mt-2 text-[10px]">
-              {events.length} saved{" "}
-              {events.length === 1 ? "event" : "events"}
+              {events.length} saved {events.length === 1 ? "event" : "events"}
             </p>
           </div>
         </section>
       )}
 
+      {/* ===================== BOTTOM NAVIGATION (4 TABS) ===================== */}
       <nav
         aria-label="Main navigation"
         className="fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
@@ -861,27 +864,25 @@ export function BarupTimeApp() {
           borderColor: "var(--border)",
         }}
       >
-        <div className="mx-auto grid max-w-lg grid-cols-3 px-5 pt-2">
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-3 pt-2">
+          {/* Clock */}
           <button
             type="button"
             aria-label="Clock"
             aria-current={tab === "clock" ? "page" : undefined}
             onClick={() => setTab("clock")}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl transition-all ${
               tab === "clock"
                 ? "text-[var(--accent)]"
                 : "muted hover:text-[var(--foreground)]"
             }`}
           >
             <span
-              className={`rounded-xl p-1.5 transition-all ${
+              className={`rounded-xl p-1.5 ${
                 tab === "clock" ? "bg-[var(--accent)]/10" : ""
               }`}
             >
-              <Clock3
-                size={21}
-                strokeWidth={tab === "clock" ? 2.5 : 1.8}
-              />
+              <Clock3 size={20} strokeWidth={tab === "clock" ? 2.5 : 1.8} />
             </span>
             <span
               className={`text-[10px] ${
@@ -892,24 +893,25 @@ export function BarupTimeApp() {
             </span>
           </button>
 
+          {/* Calendar */}
           <button
             type="button"
             aria-label="Calendar"
             aria-current={tab === "calendar" ? "page" : undefined}
             onClick={() => setTab("calendar")}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl transition-all ${
               tab === "calendar"
                 ? "text-[var(--accent)]"
                 : "muted hover:text-[var(--foreground)]"
             }`}
           >
             <span
-              className={`rounded-xl p-1.5 transition-all ${
+              className={`rounded-xl p-1.5 ${
                 tab === "calendar" ? "bg-[var(--accent)]/10" : ""
               }`}
             >
               <CalendarDays
-                size={21}
+                size={20}
                 strokeWidth={tab === "calendar" ? 2.5 : 1.8}
               />
             </span>
@@ -922,24 +924,53 @@ export function BarupTimeApp() {
             </span>
           </button>
 
+          {/* Events (NEW) */}
+          <button
+            type="button"
+            aria-label="Events"
+            aria-current={tab === "events" ? "page" : undefined}
+            onClick={() => setTab("events")}
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl transition-all ${
+              tab === "events"
+                ? "text-[var(--accent)]"
+                : "muted hover:text-[var(--foreground)]"
+            }`}
+          >
+            <span
+              className={`rounded-xl p-1.5 ${
+                tab === "events" ? "bg-[var(--accent)]/10" : ""
+              }`}
+            >
+              <List size={20} strokeWidth={tab === "events" ? 2.5 : 1.8} />
+            </span>
+            <span
+              className={`text-[10px] ${
+                tab === "events" ? "font-bold" : "font-medium"
+              }`}
+            >
+              Events
+            </span>
+          </button>
+
+          {/* Settings */}
           <button
             type="button"
             aria-label="Settings"
             aria-current={tab === "settings" ? "page" : undefined}
             onClick={() => setTab("settings")}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl transition-all ${
               tab === "settings"
                 ? "text-[var(--accent)]"
                 : "muted hover:text-[var(--foreground)]"
             }`}
           >
             <span
-              className={`rounded-xl p-1.5 transition-all ${
+              className={`rounded-xl p-1.5 ${
                 tab === "settings" ? "bg-[var(--accent)]/10" : ""
               }`}
             >
               <Settings
-                size={21}
+                size={20}
                 strokeWidth={tab === "settings" ? 2.5 : 1.8}
               />
             </span>
@@ -954,6 +985,7 @@ export function BarupTimeApp() {
         </div>
       </nav>
 
+      {/* Event Editor Modal */}
       {editorOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
@@ -964,15 +996,11 @@ export function BarupTimeApp() {
           <section
             role="dialog"
             aria-modal="true"
-            aria-labelledby="event-dialog-title"
             className="panel w-full max-w-md rounded-2xl p-5 shadow-2xl sm:p-6"
           >
             <div className="mb-6 flex items-center justify-between">
               <div>
-                <h2
-                  id="event-dialog-title"
-                  className="text-base font-semibold"
-                >
+                <h2 className="text-base font-semibold">
                   {editingId ? "Edit event" : "Add an event"}
                 </h2>
                 <p className="muted mt-1 text-xs">
@@ -981,41 +1009,33 @@ export function BarupTimeApp() {
               </div>
               <button
                 type="button"
-                aria-label="Close"
                 onClick={() => setEditorOpen(false)}
                 className="ghost-button rounded-full p-2"
               >
                 <X size={17} />
               </button>
             </div>
-            <label
-              htmlFor="event-title"
-              className="mb-2 block text-xs font-medium"
-            >
-              Event name
-            </label>
+
+            <label className="mb-2 block text-xs font-medium">Event name</label>
             <input
-              id="event-title"
               value={eventTitle}
               onChange={(e) => setEventTitle(e.target.value)}
               placeholder="e.g. Birthday, graduation, launch"
               maxLength={70}
               className="date-input mb-4"
             />
-            <label
-              htmlFor="event-date"
-              className="mb-2 block text-xs font-medium"
-            >
+
+            <label className="mb-2 block text-xs font-medium">
               Date and time
             </label>
             <input
-              id="event-date"
               type="datetime-local"
               value={eventDateTime}
               min={toLocalInput(new Date())}
               onChange={(e) => setEventDateTime(e.target.value)}
               className="date-input"
             />
+
             <div className="mt-6 flex gap-3">
               <button
                 type="button"
@@ -1034,7 +1054,7 @@ export function BarupTimeApp() {
                 }
                 className="action-button flex-1 rounded-xl px-4 py-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Check size={14} className="mr-1 inline" />{" "}
+                <Check size={14} className="mr-1 inline" />
                 {editingId ? "Save changes" : "Save event"}
               </button>
             </div>
