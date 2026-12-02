@@ -568,31 +568,45 @@ export function BarupTimeApp() {
                 </div>
               ))}
               {calendarCells.map((date) => {
-                const key = dateKey(date);
-                const hasEvents = events.some(
-                  (event) => dateKey(new Date(event.dateTime)) === key
-                );
-                const selected = key === selectedDate;
-                const inMonth = date.getMonth() === month.getMonth();
-                const today = key === dateKey(new Date(now ?? Date.now()));
-                return (
-                  <button
-                    type="button"
-                    key={key}
-                    onClick={() => setSelectedDate(key)}
-                    className={`calendar-day relative flex aspect-square flex-col items-center justify-center rounded-xl text-xs transition ${
-                      selected ? "calendar-day-selected" : ""
-                    } ${!inMonth ? "calendar-day-outside" : ""} ${
-                      today && !selected ? "calendar-day-today" : ""
-                    }`}
-                  >
-                    {date.getDate()}
-                    {hasEvents && (
-                      <span className="mt-1 h-1 w-1 rounded-full bg-[var(--accent)]" />
-                    )}
-                  </button>
-                );
-              })}
+  const key = dateKey(date);
+  const hasEvents = events.some(
+    (event) => dateKey(new Date(event.dateTime)) === key
+  );
+  const selected = key === selectedDate;
+  const inMonth = date.getMonth() === month.getMonth();
+  const today = key === dateKey(new Date(now ?? Date.now()));
+
+  return (
+    <button
+      type="button"
+      key={key}
+      onClick={() => setSelectedDate(key)}
+      className={`
+        calendar-day relative flex aspect-square flex-col items-center justify-center rounded-xl text-xs transition
+        ${selected ? "calendar-day-selected" : ""}
+        ${!inMonth ? "calendar-day-outside" : ""}
+        ${today && !selected ? "calendar-day-today" : ""}
+      `}
+    >
+      <span className={today ? "font-bold" : ""}>
+        {date.getDate()}
+      </span>
+
+      {/* Today indicator (dot under the number) */}
+      {today && !selected && (
+        <span className="absolute bottom-1.5 h-1 w-1 rounded-full bg-[var(--accent)]" />
+      )}
+
+      {/* Event indicator */}
+      {hasEvents && !today && (
+        <span className="mt-1 h-1 w-1 rounded-full bg-[var(--accent)]" />
+      )}
+      {hasEvents && today && selected && (
+        <span className="mt-1 h-1 w-1 rounded-full bg-[#111]" />
+      )}
+    </button>
+  );
+})}
             </div>
           </div>
 

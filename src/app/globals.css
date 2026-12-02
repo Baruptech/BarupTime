@@ -7,6 +7,12 @@
   color-scheme:light; --background:#f7f7f7; --foreground:#111;
   --muted:#707070; --accent:#ed7000; --panel:#fff; --border:rgba(0,0,0,.12);
 }
+.calendar-day-today {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
 *{box-sizing:border-box} html,body{min-height:100%}
 body{margin:0;background:var(--background);color:var(--foreground);font-family:Arial,Helvetica,sans-serif;transition:background-color .2s,color .2s}
 button,input{font:inherit}button{cursor:pointer}
