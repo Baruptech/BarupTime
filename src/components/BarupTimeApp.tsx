@@ -77,47 +77,59 @@ function readEvents(): BarupEvent[] {
   }
 }
 
-function playChimeTone(audioCtx: AudioContext, when = 0) {
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
+// ---------- Improved Audio (shared context) ----------
+let sharedAudioCtx: AudioContext | null = null;
 
-  osc.type = "sine";
-  osc.frequency.setValueAtTime(880, when);
-  osc.frequency.exponentialRampToValueAtTime(660, when + 0.35);
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
 
-  gain.gain.setValueAtTime(0, when);
-  gain.gain.linearRampToValueAtTime(0.22, when + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.001, when + 0.55);
-
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  osc.start(when);
-  osc.stop(when + 0.6);
-}
-
-async function playHourlyChimes(count: number) {
-  try {
+  if (!sharedAudioCtx) {
     const AudioContextClass =
       window.AudioContext ||
       (window as Window & { webkitAudioContext?: typeof AudioContext })
         .webkitAudioContext;
 
-    if (!AudioContextClass) return;
+    if (!AudioContextClass) return null;
+    sharedAudioCtx = new AudioContextClass();
+  }
 
-    const audioCtx = new AudioContextClass();
+  return sharedAudioCtx;
+}
+
+function playChimeTone(audioCtx: AudioContext, when = 0) {
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  // Clear bell-like tone
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(1046.5, when); // C6
+  osc.frequency.exponentialRampToValueAtTime(784, when + 0.4); // G5
+
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(0.35, when + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, when + 0.7);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start(when);
+  osc.stop(when + 0.75);
+}
+
+async function playHourlyChimes(count: number) {
+  try {
+    const audioCtx = getAudioContext();
+    if (!audioCtx) return;
+
+    // Very important for browsers
     if (audioCtx.state === "suspended") {
       await audioCtx.resume();
     }
 
-    const now = audioCtx.currentTime;
+    const start = audioCtx.currentTime + 0.05;
     for (let i = 0; i < count; i++) {
-      playChimeTone(audioCtx, now + i * 0.72);
+      playChimeTone(audioCtx, start + i * 0.85);
     }
-
-    setTimeout(() => {
-      audioCtx.close().catch(() => {});
-    }, count * 720 + 800);
   } catch (err) {
     console.warn("BarupTime chime failed:", err);
   }
@@ -809,29 +821,51 @@ export function BarupTimeApp() {
             </label>
           </div>
 
-          <div className="panel mt-4 rounded-2xl p-5">
-            <div className="flex items-center gap-2">
-              {hourlyChimeEnabled ? (
-                <Volume2 size={16} className="text-[var(--accent)]" />
-              ) : (
-                <VolumeX size={16} className="muted" />
-              )}
-              <h2 className="text-sm font-semibold">Hourly chime</h2>
-            </div>
-            <p className="muted mt-2 text-xs leading-5">
-              Play a soft chime at the top of every hour. Number of chimes =
-              current hour (1–12).
-            </p>
-            <label className="mt-5 flex cursor-pointer items-center justify-between gap-4">
-              <span className="text-xs font-medium">Enable hourly chime</span>
-              <input
-                type="checkbox"
-                checked={hourlyChimeEnabled}
-                onChange={(e) => setHourlyChimeEnabled(e.target.checked)}
-                className="h-5 w-5 accent-[var(--accent)]"
-              />
-            </label>
-          </div>
+         <div className="panel mt-4 rounded-2xl p-5">
+  <div className="flex items-center gap-2">
+    {hourlyChimeEnabled ? (
+      <Volume2 size={16} className="text-[var(--accent)]" />
+    ) : (
+      <VolumeX size={16} className="muted" />
+    )}
+    <h2 className="text-sm font-semibold">Hourly chime</h2>
+  </div>
+
+  <p className="muted mt-2 text-xs leading-5">
+    Play a soft chime at the top of every hour. The number of chimes matches
+    the hour (1–12).
+  </p>
+
+  <label className="mt-5 flex cursor-pointer items-center justify-between gap-4">
+    <span className="text-xs font-medium">Enable hourly chime</span>
+    <input
+      type="checkbox"
+      checked={hourlyChimeEnabled}
+      onChange={async (e) => {
+        const enabled = e.target.checked;
+        setHourlyChimeEnabled(enabled);
+
+        // Resume audio when user enables it (important for browsers)
+        if (enabled) {
+          const ctx = getAudioContext();
+          if (ctx && ctx.state === "suspended") {
+            await ctx.resume();
+          }
+        }
+      }}
+      className="h-5 w-5 accent-[var(--accent)]"
+    />
+  </label>
+
+  {/* Test button */}
+  <button
+    type="button"
+    onClick={() => playHourlyChimes(3)}
+    className="ghost-button mt-4 w-full rounded-xl py-2.5 text-xs font-medium"
+  >
+    Test chime (plays 3 times)
+  </button>
+</div>
 
           <div className="panel mt-4 rounded-2xl p-5">
             <h2 className="text-sm font-semibold">Appearance</h2>
