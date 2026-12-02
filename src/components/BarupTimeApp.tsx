@@ -205,17 +205,54 @@ export function BarupTimeApp() {
 
   return (
 <main className="app-shell mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-7 pb-32 sm:px-8 sm:py-9 sm:pb-32">
-        <header className="flex items-center justify-between">
-        <button type="button" onClick={() => setTab("clock")} className="flex items-center gap-3 text-left">
-          <img src="/icons/icon-192.png" alt="" className="h-9 w-9 rounded-xl object-cover" />
-          <span className="text-xs font-semibold tracking-[0.22em]">BARUPTIME</span>
-        </button>
-        <button type="button" aria-label="Toggle theme"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-          className="ghost-button rounded-full p-3">
-          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-        </button>
-      </header>
+      
+<header
+  className="sticky top-0 z-30 -mx-5 mb-5 flex items-center justify-between border-b px-5 py-3 backdrop-blur-xl sm:-mx-8 sm:px-8"
+  style={{
+    backgroundColor: "color-mix(in srgb, var(--background) 90%, transparent)",
+    borderColor: "var(--border)",
+  }}
+>
+  {/* App branding */}
+  <button
+    type="button"
+    onClick={() => setTab("clock")}
+    className="flex items-center gap-3 text-left transition-opacity hover:opacity-80"
+    aria-label="Go to BarupTime home"
+  >
+    <img
+      src="/icons/icon-192.png"
+      alt="BarupTime"
+      className="h-11 w-11 rounded-2xl object-cover shadow-lg"
+    />
+
+    <span className="flex flex-col gap-0.5">
+      <span className="text-sm font-extrabold tracking-[0.12em]">
+        BARUPTIME
+      </span>
+      <span className="muted text-[10px] font-medium tracking-wide">
+        Your time. Your moments.
+      </span>
+    </span>
+  </button>
+
+  {/* Header actions */}
+  <div className="flex items-center gap-2">
+    <button
+      type="button"
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+      className="ghost-button flex h-11 w-11 items-center justify-center rounded-2xl transition-all hover:scale-105 active:scale-95"
+    >
+      {theme === "dark" ? (
+        <Sun size={19} strokeWidth={2} />
+      ) : (
+        <Moon size={19} strokeWidth={2} />
+      )}
+    </button>
+  </div>
+</header>
+
 
       {tab === "clock" && (
         <>
