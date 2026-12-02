@@ -204,8 +204,8 @@ export function BarupTimeApp() {
   }
 
   return (
-    <main className="app-shell mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-7 sm:px-8 sm:py-9">
-      <header className="flex items-center justify-between">
+<main className="app-shell mx-auto flex min-h-screen w-full max-w-5xl flex-col px-5 py-7 pb-32 sm:px-8 sm:py-9 sm:pb-32">
+        <header className="flex items-center justify-between">
         <button type="button" onClick={() => setTab("clock")} className="flex items-center gap-3 text-left">
           <img src="/icons/icon-192.png" alt="" className="h-9 w-9 rounded-xl object-cover" />
           <span className="text-xs font-semibold tracking-[0.22em]">BARUPTIME</span>
@@ -425,11 +425,86 @@ export function BarupTimeApp() {
         </section>
       )}
 
-      <nav className="muted mt-7 flex items-center justify-center gap-14 border-t line pt-5">
-        <button type="button" aria-label="Clock" onClick={() => setTab("clock")} className={tab === "clock" ? "text-[var(--accent)]" : ""}><Clock3 size={19} /></button>
-        <button type="button" aria-label="Calendar" onClick={() => setTab("calendar")} className={tab === "calendar" ? "text-[var(--accent)]" : ""}><CalendarDays size={19} /></button>
-        <button type="button" aria-label="Settings" onClick={() => setTab("settings")} className={tab === "settings" ? "text-[var(--accent)]" : ""}><Settings size={19} /></button>
-      </nav>
+<nav
+  aria-label="Main navigation"
+  className="fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+  style={{
+    backgroundColor: "var(--background)",
+    borderColor: "var(--border)",
+  }}
+>
+  <div className="mx-auto grid max-w-lg grid-cols-3 px-5 pt-2">
+    <button
+      type="button"
+      aria-label="Clock"
+      aria-current={tab === "clock" ? "page" : undefined}
+      onClick={() => setTab("clock")}
+      className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+        tab === "clock"
+          ? "text-[var(--accent)]"
+          : "muted hover:text-[var(--foreground)]"
+      }`}
+    >
+      <span className={`rounded-xl p-1.5 transition-all ${
+        tab === "clock" ? "bg-[var(--accent)]/10" : ""
+      }`}>
+        <Clock3 size={21} strokeWidth={tab === "clock" ? 2.5 : 1.8} />
+      </span>
+      <span className={`text-[10px] ${
+        tab === "clock" ? "font-bold" : "font-medium"
+      }`}>
+        Clock
+      </span>
+    </button>
+
+    <button
+      type="button"
+      aria-label="Calendar"
+      aria-current={tab === "calendar" ? "page" : undefined}
+      onClick={() => setTab("calendar")}
+      className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+        tab === "calendar"
+          ? "text-[var(--accent)]"
+          : "muted hover:text-[var(--foreground)]"
+      }`}
+    >
+      <span className={`rounded-xl p-1.5 transition-all ${
+        tab === "calendar" ? "bg-[var(--accent)]/10" : ""
+      }`}>
+        <CalendarDays size={21} strokeWidth={tab === "calendar" ? 2.5 : 1.8} />
+      </span>
+      <span className={`text-[10px] ${
+        tab === "calendar" ? "font-bold" : "font-medium"
+      }`}>
+        Calendar
+      </span>
+    </button>
+
+    <button
+      type="button"
+      aria-label="Settings"
+      aria-current={tab === "settings" ? "page" : undefined}
+      onClick={() => setTab("settings")}
+      className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl transition-all ${
+        tab === "settings"
+          ? "text-[var(--accent)]"
+          : "muted hover:text-[var(--foreground)]"
+      }`}
+    >
+      <span className={`rounded-xl p-1.5 transition-all ${
+        tab === "settings" ? "bg-[var(--accent)]/10" : ""
+      }`}>
+        <Settings size={21} strokeWidth={tab === "settings" ? 2.5 : 1.8} />
+      </span>
+      <span className={`text-[10px] ${
+        tab === "settings" ? "font-bold" : "font-medium"
+      }`}>
+        Settings
+      </span>
+    </button>
+  </div>
+</nav>
+
 
       {editorOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
