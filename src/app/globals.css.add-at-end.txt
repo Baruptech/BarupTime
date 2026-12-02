@@ -1,0 +1,27 @@
+/* BarupTime calendar and animated clock additions */
+.time-digit {
+  display: inline-block;
+  animation: time-roll-in 420ms cubic-bezier(.2,.75,.25,1) both;
+  transform-origin: 50% 65%;
+}
+.clock-separator {
+  display: inline-block;
+  font-weight: 200;
+  line-height: .9;
+  color: var(--muted);
+  transform: translateY(-.04em);
+}
+@keyframes time-roll-in {
+  0% { opacity: .25; transform: translateY(.16em); filter: blur(2px); }
+  100% { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.calendar-day { color: var(--foreground); background: transparent; }
+.calendar-day:hover { background: var(--border); }
+.calendar-day-outside { opacity: .3; }
+.calendar-day-today { outline: 1px solid var(--accent); outline-offset: -2px; }
+.calendar-day-selected { background: var(--accent) !important; color: #111 !important; font-weight: 700; }
+.calendar-day-selected span { background: #111; }
+.setting-selected { border-color: var(--accent); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .time-digit { animation: none; }
+}
